@@ -1,14 +1,18 @@
 import os
+import json
 import argparse
 from dotenv import load_dotenv
 from openai import OpenAI
 from typing import Any
 from openai.types.chat import ChatCompletionMessageParam
+from prompts import system_prompt
+from call_function import available_functions
 
 def generate_content(client: OpenAI, messages:  list[ChatCompletionMessageParam]):
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=messages,
+        tools=available_functions,
     )
 
     return response
@@ -30,6 +34,7 @@ def main():
     args = parser.parse_args()
 
     messages = [
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": args.user_prompt},
     ]
 
@@ -43,6 +48,12 @@ def main():
         print(f"User prompt: {args.user_prompt}")
         print(f"Prompt tokens: {usage.prompt_tokens}")
         print(f"Response tokens: {usage.completion_tokens}")
+
+    message = response.choices[0].message
+    if message.tool_calls is not None:
+        for tool_call in message.tool_calls:
+            function_args = json.loads(tool_call.function.arguments or "{}")
+            print(f"Calling function: {tool_call.function.name}({function_args})")
     print(f"Response: {response.choices[0].message.content}")
 
 
