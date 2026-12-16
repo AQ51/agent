@@ -6,7 +6,7 @@ from openai import OpenAI
 from typing import Any
 from openai.types.chat import ChatCompletionMessageParam
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 def generate_content(client: OpenAI, messages:  list[ChatCompletionMessageParam]):
     response = client.chat.completions.create(
@@ -52,9 +52,14 @@ def main():
     message = response.choices[0].message
     if message.tool_calls is not None:
         for tool_call in message.tool_calls:
-            function_args = json.loads(tool_call.function.arguments or "{}")
-            print(f"Calling function: {tool_call.function.name}({function_args})")
-    print(f"Response: {response.choices[0].message.content}")
+            result_message = call_function(tool_call, args.verbose)
+            if not result_message.get("content"):
+                raise Exception(f"Function call for {tool_call.function.name} resulted in empty content")
+            if args.verbose:
+                print(f"-> {result_message['content']}")
+
+    if message.content:
+        print(f"Response: {response.choices[0].message.content}")
 
 
 if __name__ == "__main__":
