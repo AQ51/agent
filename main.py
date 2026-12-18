@@ -38,28 +38,33 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    response = generate_content(client, messages)
+    for _ in range(20):
+        response = generate_content(client, messages)
 
-    usage = response.usage
-    if usage is None:
-        raise RuntimeError("Response usage property not found. Bad API Request?")
+        usage = response.usage
+        if usage is None:
+            raise RuntimeError("Response usage property not found. Bad API Request?")
 
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {usage.prompt_tokens}")
-        print(f"Response tokens: {usage.completion_tokens}")
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {usage.prompt_tokens}")
+            print(f"Response tokens: {usage.completion_tokens}")
 
-    message = response.choices[0].message
-    if message.tool_calls is not None:
-        for tool_call in message.tool_calls:
-            result_message = call_function(tool_call, args.verbose)
-            if not result_message.get("content"):
-                raise Exception(f"Function call for {tool_call.function.name} resulted in empty content")
-            if args.verbose:
-                print(f"-> {result_message['content']}")
+        message = response.choices[0].message
+        messages.append(message)
 
-    if message.content:
-        print(f"Response: {response.choices[0].message.content}")
+        if message.tool_calls is not None:
+            for tool_call in message.tool_calls:
+                result_message = call_function(tool_call, args.verbose)
+                messages.append(result_message)
+                if not result_message.get("content"):
+                    raise Exception(f"Function call for {tool_call.function.name} resulted in empty content")
+                if args.verbose:
+                    print(f"-> {result_message['content']}")
+
+        else:
+            print(f"Final Response: {response.choices[0].message.content}")
+            return
 
 
 if __name__ == "__main__":
