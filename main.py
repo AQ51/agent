@@ -1,4 +1,5 @@
 import os
+import sys
 import json
 import argparse
 from dotenv import load_dotenv
@@ -38,7 +39,7 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    for _ in range(20):
+    for _ in range(5):
         response = generate_content(client, messages)
 
         usage = response.usage
@@ -63,9 +64,15 @@ def main():
                     print(f"-> {result_message['content']}")
 
         else:
-            print(f"Final Response: {response.choices[0].message.content}")
+            print(f"Response: {response.choices[0].message.content}")
+            content = input("Chat (ENTER to quit): ")
+            if content:
+                user_prompt = {"role": "user", "content": content}
+                messages.append(user_prompt)
+                continue
             return
-
+    print("Exceeded maximum iterations without final response.")
+    sys.exit(1)
 
 if __name__ == "__main__":
     main()
