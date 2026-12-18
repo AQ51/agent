@@ -39,7 +39,7 @@ def main():
         {"role": "user", "content": args.user_prompt},
     ]
 
-    for _ in range(5):
+    for _ in range(20):
         response = generate_content(client, messages)
 
         usage = response.usage
